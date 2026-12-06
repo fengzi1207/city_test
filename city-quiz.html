@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>测测最适合你生活的城市</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    --bg1: #0f2027;
+    --bg2: #203a43;
+    --bg3: #2c5364;
+    --accent: #ffb86b;
+    --accent2: #ff8fab;
+    --card: rgba(255,255,255,0.08);
+    --card-border: rgba(255,255,255,0.15);
+    --text: #f4f6f8;
+    --text-dim: rgba(244,246,248,0.65);
+  }
+
+  body {
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    min-height: 100vh;
+    background: linear-gradient(160deg, var(--bg1), var(--bg2) 50%, var(--bg3));
+    color: var(--text);
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 24px 16px;
+    overflow-x: hidden;
+  }
+
+  /* 漂浮装饰圆 */
+  .blob { position: fixed; border-radius: 50%; filter: blur(70px); opacity: .35; pointer-events: none; z-index: 0; }
+  .blob.b1 { width: 340px; height: 340px; background: #ff8fab; top: -80px; left: -100px; animation: float 14s ease-in-out infinite; }
+  .blob.b2 { width: 300px; height: 300px; background: #6bc5ff; bottom: -60px; right: -80px; animation: float 18s ease-in-out infinite reverse; }
+  @keyframes float { 0%,100% { transform: translate(0,0);} 50% { transform: translate(30px, 24px);} }
+
+  .app { width: 100%; max-width: 560px; position: relative; z-index: 1; }
+
+  /* ---------- 开始页 ---------- */
+  .screen { display: none; animation: fadeIn .5s ease; }
+  .screen.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(16px);} to { opacity: 1; transform: none;} }
+
+  .hero { text-align: center; padding: 48px 8px 24px; }
+  .hero .emoji-badge { font-size: 64px; display: inline-block; animation: bounce 2.4s ease-in-out infinite; }
+  @keyframes bounce { 0%,100% { transform: translateY(0);} 50% { transform: translateY(-10px);} }
+  .hero h1 {
+    font-size: 30px; font-weight: 800; margin-top: 18px; line-height: 1.4;
+    background: linear-gradient(90deg, var(--accent), var(--accent2), #6bc5ff);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .hero p { color: var(--text-dim); margin-top: 14px; font-size: 15px; line-height: 1.8; }
+
+  .start-btn {
+    display: inline-block; margin-top: 32px; padding: 16px 56px;
+    border: none; border-radius: 999px; font-size: 17px; font-weight: 700; color: #1a1a2e;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    cursor: pointer; box-shadow: 0 8px 30px rgba(255,143,171,.35);
+    transition: transform .2s, box-shadow .2s;
+  }
+  .start-btn:hover { transform: translateY(-3px); box-shadow: 0 14px 40px rgba(255,143,171,.5); }
+  .hint { margin-top: 18px; font-size: 13px; color: var(--text-dim); }
+
+  /* ---------- 答题页 ---------- */
+  .quiz-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .q-count { font-size: 14px; color: var(--text-dim); }
+  .q-count b { color: var(--accent); font-size: 18px; }
+
+  .progress-bar { height: 8px; background: rgba(255,255,255,.12); border-radius: 999px; overflow: hidden; margin-bottom: 28px; }
+  .progress-fill {
+    height: 100%; width: 0; border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width .4s ease;
+  }
+
+  .q-card {
+    background: var(--card); border: 1px solid var(--card-border);
+    border-radius: 24px; padding: 32px 26px; backdrop-filter: blur(12px);
+  }
+  .q-title { font-size: 21px; font-weight: 700; margin-bottom: 24px; line-height: 1.5; }
+  .q-title .tag { display: inline-block; font-size: 12px; font-weight: 600; color: var(--accent); border: 1px solid rgba(255,184,107,.45); border-radius: 999px; padding: 3px 12px; margin-bottom: 12px; }
+
+  .option {
+    display: flex; align-items: flex-start; gap: 14px;
+    background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1);
+    border-radius: 16px; padding: 16px 18px; margin-bottom: 14px;
+    cursor: pointer; transition: all .2s; font-size: 15px; line-height: 1.6; color: var(--text);
+  }
+  .option:hover { background: rgba(255,255,255,.12); transform: translateX(4px); border-color: rgba(255,184,107,.5); }
+  .option .key {
+    flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(255,255,255,.1); font-size: 13px; font-weight: 700; color: var(--accent);
+  }
+  .option.selected {
+    background: linear-gradient(90deg, rgba(255,184,107,.22), rgba(255,143,171,.22));
+    border-color: var(--accent);
+  }
+
+  /* ---------- 结果页 ---------- */
+  .result-card {
+    background: var(--card); border: 1px solid var(--card-border);
+    border-radius: 28px; padding: 40px 30px; text-align: center; backdrop-filter: blur(12px);
+  }
+  .result-label { font-size: 14px; letter-spacing: 6px; color: var(--text-dim); }
+  .result-city {
+    font-size: 52px; font-weight: 900; margin: 14px 0 6px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2), #6bc5ff);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .result-emoji { font-size: 46px; margin-bottom: 8px; }
+  .match-ring-wrap { position: relative; width: 130px; height: 130px; margin: 22px auto; }
+  .match-ring { transform: rotate(-90deg); }
+  .match-ring circle { fill: none; stroke-width: 10; stroke-linecap: round; }
+  .ring-bg { stroke: rgba(255,255,255,.12); }
+  .ring-fg { stroke: url(#ringGrad); transition: stroke-dashoffset 1.2s ease; }
+  .match-num {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+  }
+  .match-num b { font-size: 32px; font-weight: 800; }
+  .match-num span { font-size: 12px; color: var(--text-dim); }
+
+  .result-desc {
+    text-align: left; font-size: 15px; line-height: 1.9; color: rgba(244,246,248,.85);
+    background: rgba(255,255,255,.05); border-radius: 18px; padding: 22px 24px; margin-top: 20px;
+  }
+  .runner-ups { margin-top: 26px; text-align: left; }
+  .runner-ups h3 { font-size: 14px; color: var(--text-dim); margin-bottom: 12px; letter-spacing: 2px; }
+  .runner { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; font-size: 14px; }
+  .runner .name { width: 88px; flex-shrink: 0; font-weight: 600; }
+  .runner .bar-track { flex: 1; height: 8px; background: rgba(255,255,255,.1); border-radius: 999px; overflow: hidden; }
+  .runner .bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #6bc5ff, var(--accent2)); transition: width 1s ease; }
+  .runner .pct { width: 44px; text-align: right; color: var(--text-dim); font-size: 13px; }
+
+  .result-actions { display: flex; gap: 14px; justify-content: center; margin-top: 32px; flex-wrap: wrap; }
+  .ghost-btn {
+    padding: 13px 32px; border-radius: 999px; font-size: 15px; font-weight: 600;
+    background: transparent; color: var(--text); border: 1.5px solid rgba(255,255,255,.35);
+    cursor: pointer; transition: all .2s;
+  }
+  .ghost-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  @media (max-width: 480px) {
+    .hero h1 { font-size: 24px; }
+    .result-city { font-size: 40px; }
+    .q-card { padding: 26px 18px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="blob b1"></div>
+<div class="blob b2"></div>
+
+<div class="app">
+
+  <!-- 开始页 -->
+  <div class="screen active" id="screen-start">
+    <div class="hero">
+      <div class="emoji-badge">🏙️</div>
+      <h1>测测最适合你<br>生活的城市</h1>
+      <p>10 道题，关于节奏、天气、美食与夜晚。<br>看看哪座城市，藏着你想过的生活。</p>
+      <button class="start-btn" onclick="startQuiz()">开始测试 →</button>
+      <div class="hint">约需 1 分钟 · 无对错之分 · 凭直觉选</div>
+    </div>
+  </div>
+
+  <!-- 答题页 -->
+  <div class="screen" id="screen-quiz">
+    <div class="quiz-top">
+      <div class="q-count">第 <b id="qNow">1</b> / 10 题</div>
+      <div class="q-count" id="qTag">探索中…</div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="q-card">
+      <div class="q-title"><span class="tag" id="qTagInCard">Q1</span><br id="titleBr"><span id="qTitle"></span></div>
+      <div id="options"></div>
+    </div>
+  </div>
+
+  <!-- 结果页 -->
+  <div class="screen" id="screen-result">
+    <div class="result-card">
+      <div class="result-label">你最适合的城市是</div>
+      <div class="result-emoji" id="rEmoji">🌆</div>
+      <div class="result-city" id="rCity">成都</div>
+      <div class="match-ring-wrap">
+        <svg class="match-ring" width="130" height="130" viewBox="0 0 130 130">
+          <defs>
+            <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#ffb86b"/>
+              <stop offset="100%" stop-color="#ff8fab"/>
+            </linearGradient>
+          </defs>
+          <circle class="ring-bg" cx="65" cy="65" r="55"/>
+          <circle class="ring-fg" id="ringFg" cx="65" cy="65" r="55" stroke-dasharray="345.6" stroke-dashoffset="345.6"/>
+        </svg>
+        <div class="match-num"><b id="rScore">0%</b><span>契合度</span></div>
+      </div>
+      <div class="result-desc" id="rDesc"></div>
+      <div class="runner-ups">
+        <h3>其他可能适合你的城市</h3>
+        <div id="runnerList"></div>
+      </div>
+      <div class="result-actions">
+        <button class="ghost-btn" onclick="location.reload()">🔄 再测一次</button>
+        <button class="ghost-btn" onclick="shareResult()">📋 复制结果</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const QUESTIONS = [
+  { tag: "生活节奏", q: "你理想中的早晨是什么样的？", opts: [
+    { t: "被闹钟叫醒，地铁上顺手买杯咖啡，节奏快但很充实", w: ["shanghai","shenzhen","beijing"] },
+    { t: "睡到自然醒，慢悠悠找个小店吃碗面", w: ["chengdu","changsha","kunming"] },
+    { t: "窗外有海或有山，晨跑或散步开启一天", w: ["xiamen","qingdao","dali"] },
+    { t: "安静的书桌、热茶和一段不被打扰的时间", w: ["hangzhou","suzhou","chengdu"] } ]},
+  { tag: "天气偏好", q: "哪种天气最让你舒服？", opts: [
+    { t: "四季分明，秋冬有点冷才有仪式感", w: ["beijing","qingdao"] },
+    { t: "四季常绿，温暖湿润最好", w: ["kunming","xiamen","shenzhen"] },
+    { t: "阴雨天也不讨厌，江南的湿冷我可以接受", w: ["hangzhou","suzhou","shanghai"] },
+    { t: "阳光多多益善，蓝天白云每天见", w: ["kunming","dali","xiamen"] } ]},
+  { tag: "美食灵魂", q: "深夜饿了，你最想吃什么？", opts: [
+    { t: "火锅串串，越辣越过瘾", w: ["chengdu","changsha"] },
+    { t: "一碗热气腾腾的小龙虾配啤酒", w: ["changsha","shanghai"] },
+    { t: "海鲜！刚上岸的那种", w: ["qingdao","xiamen"] },
+    { t: "清淡一点的汤面或砂锅粥", w: ["hangzhou","xiamen","suzhou"] } ]},
+  { tag: "事业权重", q: "工作在你生活中占多大比重？", opts: [
+    { t: "占很大比重，机会多、增长快最重要", w: ["shenzhen","beijing","shanghai"] },
+    { t: "重要，但我要工作生活两不误", w: ["hangzhou","chengdu"] },
+    { t: "够用就行，我更想要属于自己的时间", w: ["dali","kunming","changsha"] },
+    { t: "稳定就好，不想被内卷拖着跑", w: ["suzhou","qingdao","kunming"] } ]},
+  { tag: "住房态度", q: "关于住这件事，你更认同哪种说法？", opts: [
+    { t: "压力大点没关系，我要在大城市扎根", w: ["beijing","shanghai","shenzhen"] },
+    { t: "希望能比较轻松地买得起或租得舒服", w: ["changsha","qingdao","chengdu"] },
+    { t: "房子可以小，窗外的风景必须好", w: ["dali","xiamen","kunming"] },
+    { t: "离公司近、通勤短比什么都重要", w: ["hangzhou","suzhou","chengdu"] } ]},
+  { tag: "夜晚模式", q: "夜晚的城市应该是什么样子？", opts: [
+    { t: "霓虹闪烁，livehouse、酒吧、夜宵摊全都热闹", w: ["changsha","shanghai","chengdu"] },
+    { t: "灯火温柔，江边或海边散步就很治愈", w: ["xiamen","qingdao","hangzhou"] },
+    { t: "安静安然，抬头能看到很多星星", w: ["dali","kunming"] },
+    { t: "24 小时都在运转，凌晨也有地方可去", w: ["shenzhen","shanghai","beijing"] } ]},
+  { tag: "出行方式", q: "你理想中的日常通勤是？", opts: [
+    { t: "地铁四通八达，去哪都方便", w: ["shanghai","beijing","shenzhen"] },
+    { t: "骑个小电驴或步行，15 分钟内到", w: ["changsha","suzhou","chengdu"] },
+    { t: "沿着海岸线或湖边骑车，通勤也是享受", w: ["xiamen","qingdao","hangzhou"] },
+    { t: "基本不用通勤，生活半径就是小镇大小", w: ["dali","kunming"] } ]},
+  { tag: "周末去处", q: "周末你最可能在哪里？", opts: [
+    { t: "美术馆、书店、展览，文化活动越多越好", w: ["beijing","shanghai","hangzhou"] },
+    { t: "爬山、露营、环湖骑行，大自然里充电", w: ["kunming","dali","hangzhou"] },
+    { t: "商场、咖啡馆、探店，城市烟火气里逛吃", w: ["chengdu","changsha","shenzhen"] },
+    { t: "海边发呆、古城闲逛，最好哪儿也不赶", w: ["dali","xiamen","qingdao"] } ]},
+  { tag: "社交风格", q: "你更喜欢怎样的社交氛围？", opts: [
+    { t: "认识各路有趣的人，圈子越多元越好", w: ["shanghai","beijing","shenzhen"] },
+    { t: "熟人社会的温度，烟火气和人情味都要有", w: ["chengdu","changsha"] },
+    { t: "三五好友偶尔聚聚，舒适自然不勉强", w: ["hangzhou","suzhou","qingdao"] },
+    { t: "喜欢陌生人的善意，旅途中的相遇最珍贵", w: ["dali","xiamen","kunming"] } ]},
+  { tag: "十年之后", q: "十年后，你希望自己生活在哪里？", opts: [
+    { t: "一线城市核心区，站在离未来最近的地方", w: ["shanghai","beijing","shenzhen"] },
+    { t: "新一线的核心圈，发展快但不至于喘不过气", w: ["hangzhou","chengdu","changsha"] },
+    { t: "海边或湖边的城市，日子过得有质感", w: ["xiamen","qingdao","suzhou"] },
+    { t: "山间小城开个客栈或小店，把生活过成诗", w: ["dali","kunming"] } ]}
+];
+
+const CITIES = {
+  beijing:  { name:"北京", emoji:"🏛️", desc:"你适合北京。这座城市大而不腻：胡同里的烟火、美术馆的展览、凌晨依然醒着的写字楼，构成一种「什么都可能发生」的气场。你享受快节奏与机会密度，也不排斥冬天那点凛冽——它让你觉得生活有硬度。在这里，野心是体面的，孤独也是。愿你在这座城，把喜欢的事做到极致。" },
+  shanghai: { name:"上海", emoji:"🌃", desc:"你适合上海。精致、高效、边界感清晰，这座城市把「专业」和「生活品质」同时拉满：周末有看不完的展，深夜有排队的小酒馆，凌晨的便利店依然体面。你欣赏规则感与多元文化，愿意用努力兑换更好的生活质感。在上海，认真生活的人会被认真对待。" },
+  shenzhen: { name:"深圳", emoji:"🚀", desc:"你适合深圳。年轻、直接、向前奔跑——这座城市没有太多包袱，只有「搞起来再说」的行动力。你务实、执行力强、相信成长比资历重要；深圳的快节奏对别人是压力，对你却是燃料。在这里，年龄不是标签，能力才是通行证。四十年的新城，正等你写自己的十年。" },
+  hangzhou: { name:"杭州", emoji:"🌊", desc:"你适合杭州。一半是西湖的柔软，一半是互联网的心跳。这座城市懂得平衡：事业要认真做，生活也要认真过。你追求成长但不愿被内卷吞噬，想要机会密度也想要湖边散步的傍晚。杭州的答案很简单——工作是为了更好地生活，而这里恰好两者都给了你。" },
+  chengdu:  { name:"成都", emoji:"🌶️", desc:"你适合成都。这座城市把「松弛感」刻进了基因：一碗盖碗茶可以坐一下午，一锅火锅能化解所有疲惫。你有事业心但更看重生活本身——要发展，也要烟火气；要奋斗，也要周末的麻将声和宵夜摊。成都告诉你一个朴素的真理：会玩的人，才更会生活。" },
+  changsha: { name:"长沙", emoji:"🎆", desc:"你适合长沙。一座敢把快乐当主业的城市：凌晨两点的解放西路依然滚烫，五块钱的米粉喂饱每一个深夜的灵魂。房价友好、夜生活封神、快乐浓度超标。你热情外放、及时行乐、讨厌拘束——长沙的底色和你一模一样：日子再难，也要热辣滚烫地过。" },
+  xiamen:   { name:"厦门", emoji:"🌴", desc:"你适合厦门。海是这座城市的背景音，环岛路的风会替你把烦恼吹散。你向往有质感但不紧绷的生活：通勤路上能看见海，周末随时可以面朝大海发呆。节奏不快不慢，日子刚刚好。厦门不承诺让你大富大贵，但承诺让你每天醒来心情明亮。" },
+  qingdao:  { name:"青岛", emoji:"🍺", desc:"你适合青岛。红瓦绿树、碧海蓝天，这座城市自带滤镜。它有海边城市的松弛，也有北方城市的踏实：房价温和、节奏适中、夏天有啤酒节，冬天有雪落在栈桥。你追求稳定有质感的生活，不贪恋大城市的喧嚣——青岛刚好，把日子过成了别人度假的样子。" },
+  kunming:  { name:"昆明", emoji:"🌞", desc:"你适合昆明。春城不冷不热，四季花开，天空蓝得不讲道理。这里的幸福很简单：一份不加班的工作、一场随时约的爬山、一个晒不完太阳的午后。你性情温和、知足常乐，相信生活的意义不在橱窗里，而在阳光里。昆明把「岁月静好」四个字，过成了日常。" },
+  dali:     { name:"大理", emoji:"⛰️", desc:"你适合大理。苍山不墨千秋画，洱海无弦万古琴。这座城市收留所有想认真生活的人：开客栈的、做手工的、写代码的远程办公者——大家用不同的方式，过同一种自由的日子。你心里住着一个不肯将就的灵魂，不愿被格子间定义人生。大理对你说：来吧，把生活过成你想要的形状。" },
+  suzhou:   { name:"苏州", emoji:"🏮", desc:"你适合苏州。园林里有旧时光，园区里有新经济——这座城市把古典与现代缝合得恰到好处。你温润、细致、追求秩序与美感，喜欢有文化底蕴但不古板的环境。通勤不远、生活不慌、周末有评弹也有咖啡馆。苏州像一碗恰到好处的汤面：不惊艳，但越品越舒服。" }
+};
+
+const ORDER = ["beijing","shanghai","shenzhen","hangzhou","chengdu","changsha","xiamen","qingdao","kunming","dali","suzhou"];
+let idx = 0, scores = {};
+
+function showScreen(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+function startQuiz() { idx = 0; scores = {}; showScreen("screen-quiz"); renderQ(); }
+
+function renderQ() {
+  const item = QUESTIONS[idx];
+  document.getElementById("qNow").textContent = idx + 1;
+  document.getElementById("qTag").textContent = item.tag;
+  document.getElementById("qTagInCard").textContent = "Q" + (idx + 1) + " · " + item.tag;
+  document.getElementById("qTitle").textContent = item.q;
+  document.getElementById("progressFill").style.width = (idx / QUESTIONS.length * 100) + "%";
+
+  const box = document.getElementById("options");
+  box.innerHTML = "";
+  item.opts.forEach((opt, i) => {
+    const div = document.createElement("div");
+    div.className = "option";
+    div.innerHTML = '<span class="key">' + "ABCD"[i] + '</span><span>' + opt.t + '</span>';
+    div.onclick = () => {
+      document.querySelectorAll(".option").forEach(o => o.classList.remove("selected"));
+      div.classList.add("selected");
+      setTimeout(() => { opt.w.forEach(c => scores[c] = (scores[c] || 0) + 1); idx++; idx < QUESTIONS.length ? renderQ() : showResult(); }, 260);
+    };
+    box.appendChild(div);
+  });
+}
+
+function showResult() {
+  const total = QUESTIONS.length;
+  const ranked = ORDER.map(c => ({ key: c, n: scores[c] || 0 })).sort((a, b) => b.n - a.n);
+  const top = ranked[0], city = CITIES[top.key];
+
+  document.getElementById("rEmoji").textContent = city.emoji;
+  document.getElementById("rCity").textContent = city.name;
+  document.getElementById("rDesc").textContent = city.desc;
+
+  // 主契合度（带基数，避免并列时都显得低）
+  const pct = Math.round(62 + (top.n / total) * 36);
+  document.getElementById("rScore").textContent = pct + "%";
+  const ring = document.getElementById("ringFg");
+  const C = 2 * Math.PI * 55;
+  ring.style.strokeDashoffset = C;
+  setTimeout(() => { ring.style.strokeDashoffset = C * (1 - pct / 100); }, 80);
+
+  // 亚军榜
+  const list = document.getElementById("runnerList");
+  list.innerHTML = "";
+  ranked.slice(1, 4).forEach(r => {
+    const p = Math.round(48 + (r.n / total) * 34);
+    const row = document.createElement("div");
+    row.className = "runner";
+    row.innerHTML = '<span class="name">' + CITIES[r.key].emoji + " " + CITIES[r.key].name + '</span>'
+      + '<div class="bar-track"><div class="bar-fill" style="width:0%"></div></div>'
+      + '<span class="pct">' + p + '%</span>';
+    list.appendChild(row);
+    setTimeout(() => { row.querySelector(".bar-fill").style.width = p + "%"; }, 200);
+  });
+
+  document.getElementById("progressFill").style.width = "100%";
+  showScreen("screen-result");
+}
+
+function shareResult() {
+  const city = document.getElementById("rCity").textContent;
+  const score = document.getElementById("rScore").textContent;
+  const text = "🧭 我在「测测最适合你生活的城市」中的结果是：" + city + "，契合度 " + score + "！快来测测你的城市～";
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => alert("结果已复制，快去分享吧！"));
+  } else {
+    prompt("复制以下结果分享：", text);
+  }
+}
+</script>
+</body>
+</html>
